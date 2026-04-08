@@ -17,7 +17,8 @@ const buffer: SandboxServerLogEntry[] = [];
 let seq = 0;
 
 export function pushSandboxServerLog(
-  partial: Omit<SandboxServerLogEntry, "id" | "ts"> & Partial<Pick<SandboxServerLogEntry, "id" | "ts">>,
+  partial: Omit<SandboxServerLogEntry, "id" | "ts"> &
+    Partial<Pick<SandboxServerLogEntry, "id" | "ts">>,
 ) {
   const id = partial.id ?? `${Date.now()}-${++seq}`;
   const entry: SandboxServerLogEntry = {
@@ -31,8 +32,9 @@ export function pushSandboxServerLog(
   }
 }
 
-/** Entries with id strictly after `sinceId` (for polling). If unknown id, returns full snapshot. */
-export function getSandboxServerLogsSince(sinceId?: string | null): SandboxServerLogEntry[] {
+export function getSandboxServerLogsSince(
+  sinceId?: string | null,
+): SandboxServerLogEntry[] {
   if (!sinceId) {
     return [...buffer];
   }
@@ -47,7 +49,6 @@ export function getAllSandboxServerLogs(): SandboxServerLogEntry[] {
   return [...buffer];
 }
 
-/** Best-effort JSON-safe snapshot for hook / API logs. */
 export function serializeSandboxValue(value: unknown): unknown {
   if (value === null || value === undefined) {
     return value;
@@ -78,3 +79,4 @@ export function serializeSandboxValue(value: unknown): unknown {
     return String(value);
   }
 }
+

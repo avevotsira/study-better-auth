@@ -4,7 +4,10 @@ import Database from "better-sqlite3";
 import { mkdirSync } from "fs";
 import path from "path";
 
-import { pushSandboxServerLog, serializeSandboxValue } from "@/lib/sandbox-server-log";
+import {
+  pushSandboxServerLog,
+  serializeSandboxValue,
+} from "@/lib/sandbox-server-log";
 
 const dbPath = path.join(process.cwd(), "data", "auth.db");
 mkdirSync(path.dirname(dbPath), { recursive: true });
@@ -37,7 +40,9 @@ function googleProvider() {
   };
 }
 
-function requestMethod(ctx: { request?: Request | undefined }): string | undefined {
+function requestMethod(ctx: {
+  request?: Request | undefined;
+}): string | undefined {
   const req = ctx.request;
   if (!req || typeof req.method !== "string") {
     return undefined;
@@ -79,3 +84,4 @@ export const auth = betterAuth({
     after: sandboxAfterHook,
   },
 });
+

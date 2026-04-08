@@ -52,3 +52,4 @@ export const authClient = createAuthClient({
     plugins: [sandboxClientLogPlugin],
   },
 });
+

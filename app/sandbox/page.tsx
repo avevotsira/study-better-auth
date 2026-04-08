@@ -55,8 +55,6 @@ export default function SandboxPage() {
   const [clientLogs, setClientLogs] = useState<SandboxClientLogEntry[]>(() => getSandboxClientLogs());
   const [serverLogs, setServerLogs] = useState<SandboxServerLogEntry[]>([]);
   const serverSinceRef = useRef<string | null>(null);
-  const clientLogEndRef = useRef<HTMLSpanElement>(null);
-  const serverLogEndRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     return subscribeSandboxClientLogs(() => {
@@ -83,14 +81,6 @@ export default function SandboxPage() {
     const id = window.setInterval(poll, 900);
     return () => window.clearInterval(id);
   }, []);
-
-  useEffect(() => {
-    clientLogEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [clientLogs]);
-
-  useEffect(() => {
-    serverLogEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [serverLogs]);
 
   const run = useCallback(async (label: string, fn: () => Promise<unknown>) => {
     setLastResult(null);
@@ -359,7 +349,7 @@ export default function SandboxPage() {
         <div className="flex min-h-[320px] flex-col rounded-lg border border-zinc-200 dark:border-zinc-800">
           <h2 className="border-b border-zinc-200 p-3 font-medium dark:border-zinc-700">Client (better-fetch)</h2>
           <pre className="flex-1 overflow-auto p-3 font-mono text-[11px] leading-relaxed">
-            {clientLogs.map((e) => (
+            {[...clientLogs].reverse().map((e) => (
               <div key={e.id} className="mb-3 border-b border-zinc-100 pb-2 last:border-0 dark:border-zinc-800">
                 <div className="text-zinc-500">
                   {e.ts} · {e.phase} · {e.method} {e.url}
@@ -376,13 +366,12 @@ export default function SandboxPage() {
                 {e.error !== undefined ? <div>error: {formatJson(e.error)}</div> : null}
               </div>
             ))}
-            <span ref={clientLogEndRef} />
           </pre>
         </div>
         <div className="flex min-h-[320px] flex-col rounded-lg border border-zinc-200 dark:border-zinc-800">
           <h2 className="border-b border-zinc-200 p-3 font-medium dark:border-zinc-700">Server (hooks + auth.api)</h2>
           <pre className="flex-1 overflow-auto p-3 font-mono text-[11px] leading-relaxed">
-            {serverLogs.map((e) => (
+            {[...serverLogs].reverse().map((e) => (
               <div key={e.id} className="mb-3 border-b border-zinc-100 pb-2 last:border-0 dark:border-zinc-800">
                 <div className="text-zinc-500">
                   {e.ts} · {e.kind}
@@ -395,7 +384,6 @@ export default function SandboxPage() {
                 {e.note ? <div>note: {e.note}</div> : null}
               </div>
             ))}
-            <span ref={serverLogEndRef} />
           </pre>
         </div>
       </section>

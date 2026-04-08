@@ -32,7 +32,8 @@ export function subscribeSandboxClientLogs(listener: () => void) {
 }
 
 export function appendSandboxClientLog(
-  partial: Omit<SandboxClientLogEntry, "id" | "ts"> & Partial<Pick<SandboxClientLogEntry, "id" | "ts">>,
+  partial: Omit<SandboxClientLogEntry, "id" | "ts"> &
+    Partial<Pick<SandboxClientLogEntry, "id" | "ts">>,
 ) {
   const id = partial.id ?? `${Date.now()}-c${++seq}`;
   const entry: SandboxClientLogEntry = {
@@ -50,3 +51,4 @@ export function appendSandboxClientLog(
 export function getSandboxClientLogs(): SandboxClientLogEntry[] {
   return [...buffer];
 }
+

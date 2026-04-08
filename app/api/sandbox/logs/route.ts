@@ -7,3 +7,4 @@ export function GET(req: Request) {
   const entries = getSandboxServerLogsSince(since ?? undefined);
   return NextResponse.json({ entries });
 }
+

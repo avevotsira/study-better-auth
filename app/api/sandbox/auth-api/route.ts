@@ -2,7 +2,10 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
-import { pushSandboxServerLog, serializeSandboxValue } from "@/lib/sandbox-server-log";
+import {
+  pushSandboxServerLog,
+  serializeSandboxValue,
+} from "@/lib/sandbox-server-log";
 
 type Action = "getSession" | "listSessions";
 
@@ -18,10 +21,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid JSON body" }, { status: 400 });
   }
 
-  const action = typeof json === "object" && json !== null && "action" in json ? (json as { action: unknown }).action : undefined;
+  const action =
+    typeof json === "object" && json !== null && "action" in json
+      ? (json as { action: unknown }).action
+      : undefined;
 
   if (!isAction(action)) {
-    return NextResponse.json({ error: "action must be getSession or listSessions" }, { status: 400 });
+    return NextResponse.json(
+      { error: "action must be getSession or listSessions" },
+      { status: 400 },
+    );
   }
 
   const h = await headers();
@@ -44,3 +53,4 @@ export async function POST(req: Request) {
   });
   return NextResponse.json({ data: sessions });
 }
+
