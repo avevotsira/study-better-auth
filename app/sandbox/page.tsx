@@ -5,11 +5,52 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import {
+  SANDBOX_SESSION_EXPIRES_IN_SEC,
+  SANDBOX_SESSION_REFETCH_INTERVAL_SEC,
+  SANDBOX_SESSION_UPDATE_AGE_SEC,
+} from "@/lib/session-sandbox-config";
+import {
   getSandboxClientLogs,
   subscribeSandboxClientLogs,
   type SandboxClientLogEntry,
 } from "@/lib/sandbox-client-log";
 import type { SandboxServerLogEntry } from "@/lib/sandbox-server-log";
+
+const EXTENSION_LOG_CAP = 20;
+
+type SessionExtensionEvent = {
+  id: string;
+  at: number;
+  expiresAt: string;
+};
+
+function sessionExpiresAtMs(raw: unknown): number | null {
+  if (raw == null) {
+    return null;
+  }
+  if (typeof raw === "string") {
+    const t = Date.parse(raw);
+    return Number.isFinite(t) ? t : null;
+  }
+  if (raw instanceof Date) {
+    const t = raw.getTime();
+    return Number.isFinite(t) ? t : null;
+  }
+  return null;
+}
+
+function formatCountdown(msRemaining: number): string {
+  if (msRemaining <= 0) {
+    return "expired (or about to)";
+  }
+  const totalSec = Math.floor(msRemaining / 1000);
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  if (m <= 0) {
+    return `${s}s`;
+  }
+  return `${m}m ${s}s`;
+}
 
 type SessionRow = {
   id: string;
@@ -55,6 +96,53 @@ export default function SandboxPage() {
   const [clientLogs, setClientLogs] = useState<SandboxClientLogEntry[]>(() => getSandboxClientLogs());
   const [serverLogs, setServerLogs] = useState<SandboxServerLogEntry[]>([]);
   const serverSinceRef = useRef<string | null>(null);
+  const prevExpiresMsRef = useRef<number | null>(null);
+  const [extensionEvents, setExtensionEvents] = useState<SessionExtensionEvent[]>([]);
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  const sessionExpiresRaw = sessionState.data?.session?.expiresAt;
+  const sessionExpiresMs = sessionExpiresAtMs(sessionExpiresRaw);
+
+  useEffect(() => {
+    if (sessionExpiresMs == null) {
+      prevExpiresMsRef.current = null;
+      return;
+    }
+    const prev = prevExpiresMsRef.current;
+    prevExpiresMsRef.current = sessionExpiresMs;
+    if (prev == null) {
+      return;
+    }
+    if (sessionExpiresMs <= prev) {
+      return;
+    }
+    const iso = new Date(sessionExpiresMs).toISOString();
+    queueMicrotask(() => {
+      setExtensionEvents((prevEvents) => {
+        const id =
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random()}`;
+        const next: SessionExtensionEvent[] = [
+          ...prevEvents,
+          { id, at: Date.now(), expiresAt: iso },
+        ];
+        return next.length > EXTENSION_LOG_CAP ? next.slice(-EXTENSION_LOG_CAP) : next;
+      });
+    });
+  }, [sessionExpiresMs]);
+
+  useEffect(() => {
+    if (sessionExpiresMs == null) {
+      return;
+    }
+    const tick = () => {
+      setNowMs(Date.now());
+    };
+    const id = window.setInterval(tick, 1000);
+    queueMicrotask(tick);
+    return () => window.clearInterval(id);
+  }, [sessionExpiresMs]);
 
   useEffect(() => {
     return subscribeSandboxClientLogs(() => {
@@ -201,6 +289,41 @@ export default function SandboxPage() {
 
       <section className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
         <h2 className="font-medium">useSession()</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Server rolls <code className="font-mono">expiresAt</code> forward when a session request runs and the
+          session is older than <code className="font-mono">updateAge</code> (here{" "}
+          {SANDBOX_SESSION_UPDATE_AGE_SEC}s); it extends by <code className="font-mono">expiresIn</code> (here{" "}
+          {SANDBOX_SESSION_EXPIRES_IN_SEC}s). The browser only sees the new value after a refetch:{" "}
+          <code className="font-mono">sessionOptions.refetchInterval</code> ({SANDBOX_SESSION_REFETCH_INTERVAL_SEC}s
+          here), window focus, or manual <code className="font-mono">refetch</code> / <code className="font-mono">getSession</code>.
+          Polling adds lines to the client log below.
+        </p>
+        {sessionExpiresMs != null ? (
+          <div className="rounded border border-zinc-200 bg-zinc-50 p-3 text-sm dark:border-zinc-700 dark:bg-zinc-900/50">
+            <div className="font-medium text-zinc-800 dark:text-zinc-200">Session timing (from hook data)</div>
+            <div className="mt-1 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+              expiresAt: {new Date(sessionExpiresMs).toLocaleString()}
+            </div>
+            <div className="mt-1 text-zinc-600 dark:text-zinc-400">
+              expires in:{" "}
+              <span className="font-mono">
+                {nowMs == null ? "…" : formatCountdown(sessionExpiresMs - nowMs)}
+              </span>
+            </div>
+          </div>
+        ) : null}
+        {extensionEvents.length > 0 ? (
+          <div className="rounded border border-zinc-200 p-3 dark:border-zinc-700">
+            <div className="font-medium text-sm">Rolling refresh (expiresAt moved later)</div>
+            <ul className="mt-2 max-h-40 list-inside list-disc space-y-1 overflow-auto font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
+              {extensionEvents.map((e) => (
+                <li key={e.id}>
+                  {new Date(e.at).toLocaleTimeString()} → extended to {e.expiresAt}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <pre className="max-h-48 overflow-auto rounded bg-zinc-100 p-2 text-xs dark:bg-zinc-900">
           {formatJson({
             isPending: sessionState.isPending,

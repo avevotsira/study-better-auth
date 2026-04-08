@@ -1,6 +1,7 @@
 import { createAuthClient } from "better-auth/react";
 
 import { appendSandboxClientLog } from "@/lib/sandbox-client-log";
+import { SANDBOX_SESSION_REFETCH_INTERVAL_SEC } from "@/lib/session-sandbox-config";
 
 const sandboxClientLogPlugin = {
   id: "sandbox-client-log",
@@ -50,6 +51,10 @@ const sandboxClientLogPlugin = {
 export const authClient = createAuthClient({
   fetchOptions: {
     plugins: [sandboxClientLogPlugin],
+  },
+  sessionOptions: {
+    refetchInterval: SANDBOX_SESSION_REFETCH_INTERVAL_SEC,
+    refetchOnWindowFocus: true,
   },
 });
 

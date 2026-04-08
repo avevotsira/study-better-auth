@@ -5,6 +5,10 @@ import { mkdirSync } from "fs";
 import path from "path";
 
 import {
+  SANDBOX_SESSION_EXPIRES_IN_SEC,
+  SANDBOX_SESSION_UPDATE_AGE_SEC,
+} from "@/lib/session-sandbox-config";
+import {
   pushSandboxServerLog,
   serializeSandboxValue,
 } from "@/lib/sandbox-server-log";
@@ -72,6 +76,11 @@ const sandboxAfterHook = createAuthMiddleware(async (ctx) => {
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
   database: new Database(dbPath),
+  session: {
+    expiresIn: SANDBOX_SESSION_EXPIRES_IN_SEC,
+    updateAge: SANDBOX_SESSION_UPDATE_AGE_SEC,
+    freshAge: 0,
+  },
   emailAndPassword: {
     enabled: true,
   },
